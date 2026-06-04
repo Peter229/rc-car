@@ -18,10 +18,10 @@ tonemap_mode = 2
 glow_enabled = true
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_o7f2i"]
-size = Vector3(500, 1, 500)
+size = Vector3(5000, 1, 5000)
 
 [sub_resource type="BoxMesh" id="BoxMesh_fyu5l"]
-size = Vector3(500, 1, 500)
+size = Vector3(5000, 1, 5000)
 
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_gmgay"]
 points = PackedVector3Array(11.1825, -2.37, 12.4125, 0, 2.37, 12.4125, -11.1825, -2.37, 12.4125, 11.1825, -2.37, -12.4125, 0, 2.37, -12.4125, -11.1825, -2.37, -12.4125)

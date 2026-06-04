@@ -3,6 +3,7 @@
 [ext_resource type="Texture2D" uid="uid://dl5sx0mmx6p2d" path="res://entities/cars/debug_car/debug_car_texture.png" id="1_3j75j"]
 [ext_resource type="Script" uid="uid://b3nnsf246vfhd" path="res://entities/cars/debug_car/debug_car.gd" id="1_ikww6"]
 [ext_resource type="Script" uid="uid://bj7c6fue2evtp" path="res://debug/orbit_camera.gd" id="3_t4hrv"]
+[ext_resource type="PackedScene" uid="uid://bd5mk36lhpxqi" path="res://entities/cars/debug_car/debug_selection.tscn" id="5_bjrs4"]
 
 [sub_resource type="Curve" id="Curve_117me"]
 _data = [Vector2(0.14529917, 0.32584274), 0.0, 0.0, 0, 0, Vector2(0.6581197, 0.23595512), 0.0, 0.0, 0, 0, Vector2(1, 0.21348321), 0.0, 0.0, 0, 0]
@@ -409,3 +410,55 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6.281)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9295042, 0)
 current = true
 fov = 90.0
+
+[node name="Control" type="Control" parent="." unique_id=10425478]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Control" unique_id=1620251146]
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = -25.0
+offset_right = -830.0
+offset_bottom = 25.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="HBoxContainer8" parent="Control/VBoxContainer" unique_id=889849705 instance=ExtResource("5_bjrs4")]
+layout_mode = 2
+label_text = "f_b"
+
+[node name="HBoxContainer" parent="Control/VBoxContainer" unique_id=1471615399 instance=ExtResource("5_bjrs4")]
+layout_mode = 2
+label_text = "f_c"
+
+[node name="HBoxContainer2" parent="Control/VBoxContainer" unique_id=1570117972 instance=ExtResource("5_bjrs4")]
+layout_mode = 2
+label_text = "f_d"
+
+[node name="HBoxContainer3" parent="Control/VBoxContainer" unique_id=579374294 instance=ExtResource("5_bjrs4")]
+layout_mode = 2
+label_text = "f_e"
+
+[node name="HBoxContainer4" parent="Control/VBoxContainer" unique_id=1082125821 instance=ExtResource("5_bjrs4")]
+layout_mode = 2
+label_text = "t_b"
+
+[node name="HBoxContainer5" parent="Control/VBoxContainer" unique_id=135206446 instance=ExtResource("5_bjrs4")]
+layout_mode = 2
+label_text = "t_c"
+
+[node name="HBoxContainer6" parent="Control/VBoxContainer" unique_id=212775125 instance=ExtResource("5_bjrs4")]
+layout_mode = 2
+label_text = "t_d"
+
+[node name="HBoxContainer7" parent="Control/VBoxContainer" unique_id=1115945136 instance=ExtResource("5_bjrs4")]
+layout_mode = 2
+label_text = "t_e"

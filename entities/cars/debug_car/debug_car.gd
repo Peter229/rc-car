@@ -47,11 +47,13 @@ func _physics_process(delta: float) -> void:
 	
 	suspension_update(delta)
 	
-	forward_grip(delta)
+	#forward_grip(delta)
 	
-	right_grip(delta)
+	#right_grip(delta)
 	
 	#slip_angle_calculation(delta)
+	
+	pacejka(delta)
 	
 	update_wheel_visual(delta)
 	
@@ -229,11 +231,149 @@ func shortest_rotation_quat(quat_from: Quaternion, quat_to: Quaternion) -> Quate
 
 
 
+var F_B = 5.0
+var F_C = 1.9
+var F_D = 5.0
+var F_E = 0.97
 
+var fz = (mass / 4) / 1000.0
 
+var a0 = 1.4
+var a2 = 1100.0
+var a3 = 1100.0
+var a4 = 10.0
+var a7 = -2.0
 
+var bcd = a3 * sin(atan(fz / a4) * 2.0) * (1.0 - 0.0 * (abs(0.0)))
 
+var T_C = a0
+var T_D = fz * (0.0 * fz + a2) * (1.0 - 0.0 * (0.0 * 0.0))
+var T_B = bcd / (T_C * T_D)
+var T_E = (0.0 * fz + a7) * (1.0 - 0.0)
 
+func get_f_b() -> float:
+	return F_B
+
+func set_f_b(value: float) -> void:
+	F_B = value
+
+func get_f_c() -> float:
+	return F_C
+
+func set_f_c(value: float) -> void:
+	F_C = value
+
+func get_f_d() -> float:
+	return F_D
+
+func set_f_d(value: float) -> void:
+	F_D = value
+
+func get_f_e() -> float:
+	return F_E
+
+func set_f_e(value: float) -> void:
+	F_E = value
+
+func get_t_b() -> float:
+	return T_B
+
+func set_t_b(value: float) -> void:
+	T_B = value
+
+func get_t_c() -> float:
+	return T_C
+
+func set_t_c(value: float) -> void:
+	T_C = value
+
+func get_t_d() -> float:
+	return T_D
+
+func set_t_d(value: float) -> void:
+	T_D = value
+
+func get_t_e() -> float:
+	return T_E
+
+func set_t_e(value: float) -> void:
+	T_E = value
+
+func pacejka(delta: float) -> void:
+	
+	var input_acceleration := Input.get_axis("brake", "accelerate")
+	
+	var max_speed := 80.0
+	var acceleration := 40.0
+	var engine_braking := 30.0
+	
+	var i = 0
+	for steering_pivot: Node3D in steering_pivots:
+		
+		var suspension: RayCast3D = suspension_springs[i]
+		
+		var force = acceleration if !is_zero_approx(input_acceleration) else engine_braking
+		#var surface_coeffient = 1.0
+		#var rolling_resistance = weight_per_wheel * get_gravity().length() * surface_coeffient if suspension.is_colliding() else 0.0
+		wheel_speeds[i] = move_toward(wheel_speeds[i], -input_acceleration * max_speed, delta * (force))
+		
+		if suspension.is_colliding():
+			
+			var surface_wheel_forward = steering_pivot.global_basis.x.normalized().cross(suspension.get_collision_normal()).normalized()
+			
+			var wheel_velocity = get_point_velocity(suspension.global_position)
+			
+			var v_x = steering_pivot.global_basis.z.normalized().dot(wheel_velocity)
+	
+			var v_t = wheel_speeds[i] * wheel_radius
+			
+			var v_sx = v_x - v_t
+			
+			var slip = -(v_sx / abs(v_x)) if v_x != 0.0 else 0.0
+			
+			var p_f_force = pacejka_forward(slip)
+			
+			var final_force = p_f_force * surface_wheel_forward * mass
+			
+			apply_impulse(final_force * delta, suspension.get_collision_point() - global_position)
+			
+			DebugDraw3D.draw_arrow(suspension.get_collision_point(), suspension.get_collision_point() + final_force, Color.ORANGE, 0.5, true)
+			
+			var surface_wheel_right = suspension.get_collision_normal().cross(surface_wheel_forward)
+			
+			var surface_vehicle_forward = global_basis.x.normalized().cross(suspension.get_collision_normal()).normalized()
+			
+			var surface_vehicle_right = suspension.get_collision_normal().cross(surface_vehicle_forward)
+			
+			var t_x = -steering_pivot.global_basis.x.normalized().dot(wheel_velocity)
+			
+			var slip_angle = atan2(t_x, v_x)
+			
+			#var k = angle_to_velocity / PI
+			
+			var angle_to_velocity = -wheel_velocity.normalized().signed_angle_to(-steering_pivot.global_basis.z.normalized(), steering_pivot.global_basis.y)
+	
+			var k = angle_to_velocity
+			
+			
+			var p_t_force = pacejka_turn(rad_to_deg(k))
+			
+			print(rad_to_deg(k))
+			
+			var final_force_turn = p_t_force * surface_wheel_right * mass
+			
+			apply_impulse(final_force_turn * delta, suspension.get_collision_point() - global_position)
+			
+			DebugDraw3D.draw_arrow(suspension.get_collision_point(), suspension.get_collision_point() + final_force_turn, Color.PURPLE, 0.5, true)
+			
+			
+		i = i + 1
+
+func pacejka_forward(slip: float) -> float:
+	return F_D * sin(F_C * atan(F_B * slip - F_E * (F_B * slip - atan(F_B * slip))))
+
+func pacejka_turn(slip: float) -> float:
+	return T_D * sin(T_C * atan(T_B * slip - T_E * (T_B * slip - atan(T_B * slip))))
 
 func slip_angle_calculation(delta: float) -> void:
 	

@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://bd5mk36lhpxqi"]
+
+[ext_resource type="Script" uid="uid://bus556h27efp6" path="res://entities/cars/debug_car/debug_selection.gd" id="1_2ikib"]
+
+[node name="HBoxContainer" type="HBoxContainer" unique_id=889849705]
+offset_right = 345.0
+offset_bottom = 23.0
+script = ExtResource("1_2ikib")
+
+[node name="Label" type="Label" parent="." unique_id=1874524483]
+layout_mode = 2
+text = "Variable"
+
+[node name="HSlider" type="HSlider" parent="." unique_id=1663056526]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 1
+max_value = 10.0
+step = 0.01
+
+[node name="Label2" type="Label" parent="." unique_id=397762219]
+layout_mode = 2
+
+[connection signal="drag_ended" from="HSlider" to="." method="_on_h_slider_drag_ended"]
+[connection signal="value_changed" from="HSlider" to="." method="_on_h_slider_value_changed"]
