@@ -19,13 +19,21 @@ extends RigidBody3D
 @onready var wheels := [wheel_right_forward, wheel_left_forward, wheel_right_back, wheel_left_back]
 @onready var steering_pivots := [steering_right_wheel, steering_left_wheel, steering_right_back_wheel, steering_left_back_wheel]
 
+@export var wheel_grip_graph_latral: Curve;
+@export var wheel_grip_graph_longitud: Curve;
+
 var wheel_speeds := [0.0, 0.0, 0.0, 0.0]
 
 var wheel_turning_angle = 0.0
 
 var wheel_radius = 0.5
 
+var weight_per_wheel = mass / 4.0
+
 func _physics_process(delta: float) -> void:
+	
+	if Input.is_action_just_pressed("right"):
+		apply_central_impulse(global_basis.x * 50.0)
 	
 	if Input.is_action_pressed("speed_up"):
 		var upright_spring_strength = 200.0
@@ -39,13 +47,13 @@ func _physics_process(delta: float) -> void:
 	
 	suspension_update(delta)
 	
-	accelerate(delta)
-	
 	forward_grip(delta)
 	
 	right_grip(delta)
 	
 	#slip_angle_calculation(delta)
+	
+	update_wheel_visual(delta)
 	
 	GlobalScript.add_debug_text("VhSpeed", "Vehicle Speed: " + str(linear_velocity.length()))
 	GlobalScript.add_debug_text("WhSpeed", "Wheel Speed: " + str(wheel_speeds[0] * wheel_radius))
@@ -54,12 +62,15 @@ func _physics_process(delta: float) -> void:
 
 func suspension_update(delta: float) -> void:
 	var i = 0
+	var number_of_wheels_on_ground = 0
 	for suspension: RayCast3D in suspension_springs:
 		suspension.force_raycast_update()
 		var wheel: MeshInstance3D = wheels[i]
 		var visual_offset: float = 0.5;
 		i = i + 1
 		if suspension.is_colliding():
+			number_of_wheels_on_ground = number_of_wheels_on_ground + 1
+			
 			var ray_position := suspension.global_position
 			var hit_position := suspension.get_collision_point()
 			
@@ -72,8 +83,8 @@ func suspension_update(delta: float) -> void:
 			var point_velocity := get_point_velocity(ray_position)
 			var relative_velocity := suspension.global_basis.y.normalized().dot(point_velocity)
 			
-			var ray_force_strength := 60.0
-			var ray_force_damping := 1.0
+			var ray_force_strength := 70.0
+			var ray_force_damping := 3.0
 			
 			var force: float =  (spring_distance * ray_force_strength) - (relative_velocity * ray_force_damping)
 			
@@ -82,6 +93,11 @@ func suspension_update(delta: float) -> void:
 			DebugDraw3D.draw_arrow(ray_position, ray_position + (suspension.global_basis.y.normalized() * force * delta) * 100.0, Color.RED, 1.0, true)
 		
 		wheel.global_position = suspension.global_position - (suspension.global_basis.y.normalized() * visual_offset)
+	
+	if number_of_wheels_on_ground != 0:
+		weight_per_wheel = mass / number_of_wheels_on_ground
+	else:
+		weight_per_wheel = 0.0
 
 func wheel_steer(delta: float) -> void:
 	
@@ -90,40 +106,35 @@ func wheel_steer(delta: float) -> void:
 	steering_right_wheel.rotation.y = wheel_turning_angle
 	steering_left_wheel.rotation.y = wheel_turning_angle
 
-func accelerate(delta) -> void:
+func forward_grip(delta: float) -> void:
 	
 	var input_acceleration := Input.get_axis("brake", "accelerate")
 	
 	var max_speed := 80.0
-	var acceleration := 30.0
-	
-	for i in range(wheel_speeds.size()):
-		var multiplier := 2.0 if sign(input_acceleration) == sign(wheel_speeds[i]) else 1.0
-		wheel_speeds[i] = move_toward(wheel_speeds[i], -input_acceleration * max_speed, delta * acceleration * multiplier)
-	
-	GlobalScript.add_debug_text("WheelSpeed", "Wheel Speed: " + str(wheel_speeds[0]) + " rad/s")
-	
-	var i = 0
-	for wheel: MeshInstance3D in wheels:
-		wheel.rotate_x(wheel_speeds[i] * delta)
-		i = i + 1
+	var acceleration := 10.0
+	var engine_braking := 30.0
 
-func forward_grip(delta: float) -> void:
 	var i = 0
 	for steering_pivot: Node3D in steering_pivots:
 		
 		var suspension: RayCast3D = suspension_springs[i]
+		
+		var force = acceleration if !is_zero_approx(input_acceleration) else engine_braking
+		var surface_coeffient = 1.0
+		var rolling_resistance = weight_per_wheel * get_gravity().length() * surface_coeffient if suspension.is_colliding() else 0.0
+		wheel_speeds[i] = move_toward(wheel_speeds[i], -input_acceleration * max_speed, delta * (force + rolling_resistance))
+		
 		if suspension.is_colliding():
 			
-			var surface_forward = steering_pivot.global_basis.x.normalized().cross(suspension.get_collision_normal()).normalized()
+			var surface_wheel_forward = steering_pivot.global_basis.x.normalized().cross(suspension.get_collision_normal()).normalized()
 			
-			DebugDraw3D.draw_arrow(steering_pivot.global_position, steering_pivot.global_position - surface_forward * 3.0, Color.BEIGE, 0.5, true)
+			var surface_vehicle_forward = global_basis.x.normalized().cross(suspension.get_collision_normal()).normalized()
+			
+			var surface_vehicle_right = suspension.get_collision_normal().cross(surface_vehicle_forward)
+			
+			DebugDraw3D.draw_arrow(steering_pivot.global_position, steering_pivot.global_position - surface_wheel_forward * 3.0, Color.BEIGE, 0.5, true)
 			
 			var wheel_forward_velocity = steering_pivot.global_basis.z.normalized().dot(get_point_velocity(steering_pivot.global_position))
-			
-			var input_acceleration := Input.get_axis("brake", "accelerate")
-			if is_zero_approx(input_acceleration):
-				wheel_speeds[i] = wheel_forward_velocity / wheel_radius
 			
 			var wheel_desired_speed = wheel_speeds[i] * wheel_radius
 			
@@ -131,17 +142,24 @@ func forward_grip(delta: float) -> void:
 			# WHICH MAKES SENSE BUT WE STILL NEED A FORWARD FORCE TO BE GENERATED
 			var wheel_spin_slip = wheel_desired_speed - wheel_forward_velocity
 			
-			apply_impulse(surface_forward * wheel_spin_slip * delta * 1.0, suspension.get_collision_point() - global_position)
+			var wheel_force = surface_wheel_forward * wheel_spin_slip
 			
-			#var wheel_foward_speed = wheel_forward_velocity / wheel_radius
+			var forward_force = wheel_force.dot(surface_vehicle_forward) * surface_vehicle_forward
 			
-			#wheel_spin_speed = wheel_spin_speed
+			var turning_force = wheel_force.dot(surface_vehicle_right) * surface_vehicle_right
+			
+			if wheel_spin_slip > 0.0:
+				turning_force = turning_force * -1.0
+			
+			var final_force = (forward_force + turning_force) * 1.0 * mass
+			
+			apply_impulse(final_force * delta, suspension.get_collision_point() - global_position)
 			
 			GlobalScript.add_debug_text(suspension.name + "FG", "Wheel grip: " + str(wheel_spin_slip))
 			
-			DebugDraw3D.draw_arrow(suspension.get_collision_point(), suspension.get_collision_point() + surface_forward * wheel_spin_slip * 10.0, Color.AQUA, 0.5, true)
+			DebugDraw3D.draw_arrow(suspension.get_collision_point(), suspension.get_collision_point() + final_force, Color.AQUA, 0.5, true)
 		else:
-			var wheel_mass = 0.003
+			var wheel_mass = 0.03
 			var moment_of_inertia = wheel_mass * wheel_radius
 			var gyroscopic_procession = wheel_speeds[i] * moment_of_inertia
 			apply_torque_impulse(-steering_pivot.global_basis.x * gyroscopic_procession * delta);
@@ -164,11 +182,24 @@ func right_grip(delta: float) -> void:
 			
 			var wheel_spin_slip = wheel_desired_speed - wheel_right_velocity
 			
-			apply_impulse(surface_forward * wheel_spin_slip * delta * 0.0, suspension.get_collision_point() - global_position)
+			var angle_to_velocity = linear_velocity.normalized().signed_angle_to(-steering_pivot.global_basis.z.normalized(), steering_pivot.global_basis.y)
+			
+			var normalized_angle = abs(angle_to_velocity / PI)
+			
+			var wheel_grip = wheel_grip_graph_latral.sample(normalized_angle)
+			
+			apply_impulse(surface_forward * wheel_spin_slip * delta * wheel_grip * mass, suspension.get_collision_point() - global_position)
 			
 			GlobalScript.add_debug_text(suspension.name + "RG", "Wheel grip right: " + str(wheel_spin_slip))
 			
-			DebugDraw3D.draw_arrow(suspension.get_collision_point(), suspension.get_collision_point() + surface_forward * wheel_spin_slip * 10.0, Color.ORANGE, 0.5, true)
+			if wheel_spin_slip != 0.0:
+				DebugDraw3D.draw_arrow(suspension.get_collision_point(), suspension.get_collision_point() + surface_forward * wheel_spin_slip * 10.0, Color.ORANGE, 0.5, true)
+		i = i + 1
+
+func update_wheel_visual(delta: float) -> void:
+	var i = 0
+	for wheel: MeshInstance3D in wheels:
+		wheel.rotate_x(wheel_speeds[i] * delta)
 		i = i + 1
 
 func shortest_rotation(from: float, to: float) -> float:
@@ -177,7 +208,6 @@ func shortest_rotation(from: float, to: float) -> float:
 
 func get_point_velocity(point: Vector3) -> Vector3:
 	return linear_velocity + angular_velocity.cross(point - to_global(center_of_mass))
-
 
 func shortest_rotation_quat(quat_from: Quaternion, quat_to: Quaternion) -> Quaternion:
 	

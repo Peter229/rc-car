@@ -56,6 +56,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2314918, 1.691175)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.072257996, 1.5458984, -4.3385468)
 
 [node name="StaticBody3D2" type="StaticBody3D" parent="." unique_id=1837622235]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.630226, 0, 0)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D2" unique_id=1849286601]
 transform = Transform3D(-0.048257004, 0, 0.99883497, 0, 1, 0, -0.99883497, 0, -0.048257004, 0, 1.9660549, -33.624535)

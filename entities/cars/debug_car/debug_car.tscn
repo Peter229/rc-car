@@ -4,6 +4,14 @@
 [ext_resource type="Script" uid="uid://b3nnsf246vfhd" path="res://entities/cars/debug_car/debug_car.gd" id="1_ikww6"]
 [ext_resource type="Script" uid="uid://bj7c6fue2evtp" path="res://debug/orbit_camera.gd" id="3_t4hrv"]
 
+[sub_resource type="Curve" id="Curve_117me"]
+_data = [Vector2(0.14529917, 0.32584274), 0.0, 0.0, 0, 0, Vector2(0.6581197, 0.23595512), 0.0, 0.0, 0, 0, Vector2(1, 0.21348321), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Curve" id="Curve_bjrs4"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.517094, 0.61797756), 0.0, 0.0, 0, 0, Vector2(1, 0.29213488), 0.0, 0.0, 0, 0]
+point_count = 3
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_lb4ju"]
 size = Vector3(1.8874512, 1.0439453, 3.9042358)
 
@@ -257,7 +265,11 @@ point_count = 2
 
 [node name="DebugCar" type="RigidBody3D" unique_id=1613624145]
 mass = 3.5
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, -1, 0)
 script = ExtResource("1_ikww6")
+wheel_grip_graph_latral = SubResource("Curve_117me")
+wheel_grip_graph_longitud = SubResource("Curve_bjrs4")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=937982156]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.059, -0.083)
