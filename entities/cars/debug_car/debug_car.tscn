@@ -1,16 +1,17 @@
 [gd_scene format=4 uid="uid://bjsvvuonds2gr"]
 
 [ext_resource type="Texture2D" uid="uid://dl5sx0mmx6p2d" path="res://entities/cars/debug_car/debug_car_texture.png" id="1_3j75j"]
-[ext_resource type="Script" uid="uid://b3nnsf246vfhd" path="res://entities/cars/debug_car/debug_car.gd" id="1_ikww6"]
+[ext_resource type="Script" uid="uid://cq52brmbr4ipe" path="res://entities/cars/debug_car/car_v2.gd" id="1_bjrs4"]
 [ext_resource type="Script" uid="uid://bj7c6fue2evtp" path="res://debug/orbit_camera.gd" id="3_t4hrv"]
 [ext_resource type="PackedScene" uid="uid://bd5mk36lhpxqi" path="res://entities/cars/debug_car/debug_selection.tscn" id="5_bjrs4"]
-
-[sub_resource type="Curve" id="Curve_117me"]
-_data = [Vector2(0.14529917, 0.32584274), 0.0, 0.0, 0, 0, Vector2(0.6581197, 0.23595512), 0.0, 0.0, 0, 0, Vector2(1, 0.21348321), 0.0, 0.0, 0, 0]
-point_count = 3
+[ext_resource type="FontFile" uid="uid://cg8rdgyu7o0xg" path="res://fonts/web_ibm_cga.woff" id="5_e5w78"]
 
 [sub_resource type="Curve" id="Curve_bjrs4"]
-_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.517094, 0.61797756), 0.0, 0.0, 0, 0, Vector2(1, 0.29213488), 0.0, 0.0, 0, 0]
+_data = [Vector2(0, 0), 0.0, 22.221998, 0, 0, Vector2(0.14634146, 1), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Curve" id="Curve_117me"]
+_data = [Vector2(0, 0), 0.0, 9.392268, 0, 0, Vector2(0.2519685, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.70183486), 0.0, 0.0, 0, 0]
 point_count = 3
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_lb4ju"]
@@ -268,9 +269,9 @@ point_count = 2
 mass = 3.5
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, -1, 0)
-script = ExtResource("1_ikww6")
-wheel_grip_graph_latral = SubResource("Curve_117me")
-wheel_grip_graph_longitud = SubResource("Curve_bjrs4")
+script = ExtResource("1_bjrs4")
+wheel_grip_graph_lateral = SubResource("Curve_bjrs4")
+wheel_grip_graph_longitudinal = SubResource("Curve_117me")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=937982156]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.059, -0.083)
@@ -313,8 +314,7 @@ transform = Transform3D(0, 1, 0, -0.7983156, 0, 0, 0, 0, 0.7983156, 0, 0, 0)
 mesh = SubResource("ArrayMesh_ihiih")
 
 [node name="Armature" type="Node3D" parent="debug_car" unique_id=1709515483]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.29993224, 1.1397266)
-visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5217585, 0.2999322, 0.76594293)
 metadata/extras = {
 "yp_decal": {}
 }
@@ -358,6 +358,7 @@ metadata/extras = {
 }
 
 [node name="SpringBoneSimulator3D" type="SpringBoneSimulator3D" parent="debug_car/Armature/Skeleton3D" unique_id=1059777863]
+physics_interpolation_mode = 2
 influence = 0.5
 setting_count = 1
 settings/0/root_bone_name = "Bone"
@@ -401,6 +402,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.314, -0.223, -1.672)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.31375, -0.22329693, 1.3853873)
 
 [node name="CameraOrbit" type="Node3D" parent="." unique_id=1710717074]
+top_level = true
 script = ExtResource("3_t4hrv")
 
 [node name="CameraPosition" type="Node3D" parent="CameraOrbit" unique_id=666847280]
@@ -462,3 +464,11 @@ label_text = "t_d"
 [node name="HBoxContainer7" parent="Control/VBoxContainer" unique_id=1115945136 instance=ExtResource("5_bjrs4")]
 layout_mode = 2
 label_text = "t_e"
+
+[node name="Label3D" type="Label3D" parent="." unique_id=770781959]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.350643, 0.5183549, 1.4414573)
+visible = false
+billboard = 1
+no_depth_test = true
+text = "Wheel Speed: "
+font = ExtResource("5_e5w78")

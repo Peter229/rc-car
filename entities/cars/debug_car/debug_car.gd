@@ -19,10 +19,12 @@ extends RigidBody3D
 @onready var wheels := [wheel_right_forward, wheel_left_forward, wheel_right_back, wheel_left_back]
 @onready var steering_pivots := [steering_right_wheel, steering_left_wheel, steering_right_back_wheel, steering_left_back_wheel]
 
-@export var wheel_grip_graph_latral: Curve;
-@export var wheel_grip_graph_longitud: Curve;
+@export var wheel_grip_graph_lateral: Curve;
+@export var wheel_grip_graph_longitudinal: Curve;
 
 var wheel_speeds := [0.0, 0.0, 0.0, 0.0]
+
+var suspension_forces := [0.0, 0.0, 0.0, 0.0]
 
 var wheel_turning_angle = 0.0
 
@@ -57,8 +59,8 @@ func _physics_process(delta: float) -> void:
 	
 	update_wheel_visual(delta)
 	
-	GlobalScript.add_debug_text("VhSpeed", "Vehicle Speed: " + str(linear_velocity.length()))
-	GlobalScript.add_debug_text("WhSpeed", "Wheel Speed: " + str(wheel_speeds[0] * wheel_radius))
+	GlobalScript.add_debug_text("VhSpeed", "Vehicle Speed: %.3f" % linear_velocity.length())
+	GlobalScript.add_debug_text("WhSpeed", "Wheel Speed: %.3f" % (wheel_speeds[0] * wheel_radius))
 	
 	DebugDraw3D.draw_arrow(global_position, global_position + linear_velocity * 3.0, Color.GREEN, 0.5, true)
 
@@ -69,7 +71,6 @@ func suspension_update(delta: float) -> void:
 		suspension.force_raycast_update()
 		var wheel: MeshInstance3D = wheels[i]
 		var visual_offset: float = 0.5;
-		i = i + 1
 		if suspension.is_colliding():
 			number_of_wheels_on_ground = number_of_wheels_on_ground + 1
 			
@@ -90,11 +91,15 @@ func suspension_update(delta: float) -> void:
 			
 			var force: float =  (spring_distance * ray_force_strength) - (relative_velocity * ray_force_damping)
 			
+			suspension_forces[i] = force
+			
 			apply_impulse(suspension.global_basis.y.normalized() * force * delta, ray_position - global_position)
 			
 			DebugDraw3D.draw_arrow(ray_position, ray_position + (suspension.global_basis.y.normalized() * force * delta) * 100.0, Color.RED, 1.0, true)
-		
+		else:
+			suspension_forces[i] = 0.0
 		wheel.global_position = suspension.global_position - (suspension.global_basis.y.normalized() * visual_offset)
+		i = i + 1
 	
 	if number_of_wheels_on_ground != 0:
 		weight_per_wheel = mass / number_of_wheels_on_ground
@@ -188,7 +193,7 @@ func right_grip(delta: float) -> void:
 			
 			var normalized_angle = abs(angle_to_velocity / PI)
 			
-			var wheel_grip = wheel_grip_graph_latral.sample(normalized_angle)
+			var wheel_grip = wheel_grip_graph_lateral.sample(normalized_angle)
 			
 			apply_impulse(surface_forward * wheel_spin_slip * delta * wheel_grip * mass, suspension.get_collision_point() - global_position)
 			
@@ -308,6 +313,9 @@ func pacejka(delta: float) -> void:
 	var engine_braking := 30.0
 	
 	var i = 0
+	
+	var current_speed = linear_velocity.length()
+	print(current_speed)
 	for steering_pivot: Node3D in steering_pivots:
 		
 		var suspension: RayCast3D = suspension_springs[i]
@@ -323,6 +331,7 @@ func pacejka(delta: float) -> void:
 			
 			var wheel_velocity = get_point_velocity(suspension.global_position)
 			
+			#Longitudinal force
 			var v_x = steering_pivot.global_basis.z.normalized().dot(wheel_velocity)
 	
 			var v_t = wheel_speeds[i] * wheel_radius
@@ -338,6 +347,8 @@ func pacejka(delta: float) -> void:
 			apply_impulse(final_force * delta, suspension.get_collision_point() - global_position)
 			
 			DebugDraw3D.draw_arrow(suspension.get_collision_point(), suspension.get_collision_point() + final_force, Color.ORANGE, 0.5, true)
+			
+			#Lateral sleep angle
 			
 			var surface_wheel_right = suspension.get_collision_normal().cross(surface_wheel_forward)
 			

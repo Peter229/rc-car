@@ -1,7 +1,15 @@
 extends Node3D
 
+@onready var debug_car: RigidBody3D = $".."
+
 func _process(_delta: float) -> void:
-	global_rotation.z = 0.0
+	pass
+	#global_rotation.z = 0.0
+	#global_position = lerp(global_position, debug_car.global_position, 0.05)
+
+func _physics_process(delta: float) -> void:
+	global_rotation = global_rotation.slerp(debug_car.global_rotation, 10.0 * delta)
+	global_position = lerp(global_position, debug_car.global_position, 10.0 * delta)
 
 func _input(event: InputEvent) -> void:
 	

@@ -8,7 +8,7 @@ extends HBoxContainer
 
 func _ready() -> void:
 	label.text = label_text
-	h_slider.value = get_parent().get_parent().get_parent().call("get_" + label_text)
+	#h_slider.value = get_parent().get_parent().get_parent().call("get_" + label_text)
 	label_2.text = str(h_slider.value)
 	
 	GlobalScript.menu_toggled.connect(_on_menu_toggled)
