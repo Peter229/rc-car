@@ -14,9 +14,10 @@ func _process(_delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	
 	#Pitch
-	rotation_offset.x = -Input.get_axis("look_down", "look_up") * joystick_sensitivity * delta
+	rotation_offset.x = Input.get_axis("look_down", "look_up") * joystick_sensitivity * delta
+	global_rotation.x = clampf(global_rotation.x + rotation_offset.x, -PI / 2.0, PI / 2.0)
 	#Yaw
-	rotation_offset.y = -Input.get_axis("look_left", "look_right") * joystick_sensitivity * delta
-	
-	global_rotation = (global_rotation + rotation_offset)
+	rotation_offset.y = Input.get_axis("look_left", "look_right") * joystick_sensitivity * delta
+	global_rotation.y = wrapf(global_rotation.y - rotation_offset.y, 0.0, PI * 2.0)
+
 	global_position = lerp(global_position, debug_car.global_position, 10.0 * delta)

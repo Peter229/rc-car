@@ -28,6 +28,9 @@ extends RigidBody3D
 @export var wheel_grip_graph_lateral: Curve;
 @export var wheel_grip_graph_longitudinal: Curve;
 
+@export var use_friction_circle: bool = true
+@export var use_intergration: bool = false
+
 var wheel_angular_speeds := [0.0, 0.0, 0.0, 0.0]
 
 var suspension_forces := [0.0, 0.0, 0.0, 0.0]
@@ -43,8 +46,14 @@ var wheel_inertia := 0.5 * wheel_weight * (wheel_radius * wheel_radius)
 
 var raw_wheel_steering := true
 
-var ray_force_strength := 200.0
+var ray_force_strength := 60.0
 var ray_force_damping := 10.0
+
+var longitudinal_slip := 0.0
+var lateral_slip := 0.0
+
+var relax_longitudinal = 0.0007
+var relax_lateral = 0.00015
 
 func _physics_process(delta: float) -> void:
 	
@@ -99,8 +108,6 @@ func suspension_update(delta: float) -> void:
 			suspension_forces[i] = force
 			
 			apply_impulse(suspension.global_basis.y.normalized() * force * delta, ray_position - global_position)
-			
-			DebugDraw3D.draw_arrow(ray_position, ray_position + (suspension.global_basis.y.normalized() * force * delta) * 100.0, Color.RED, 1.0, true)
 		else:
 			suspension_forces[i] = 0.0
 		wheel.global_position = suspension.global_position - (suspension.global_basis.y.normalized() * visual_offset)
@@ -141,8 +148,11 @@ func shortest_rotation_quat(quat_from: Quaternion, quat_to: Quaternion) -> Quate
 
 func pacejka(delta: float) -> void:
 	
-	var throttle = -Input.get_action_strength("accelerate")
-	var brake = Input.get_action_strength("brake")
+	var throttle := -Input.get_action_strength("accelerate")
+	if Input.is_action_pressed("reverse"):
+		throttle = throttle * -1.0
+	
+	var brake := Input.get_action_strength("brake")
 	
 	var i = 0
 	for steering_pivot: Node3D in steering_pivots:
@@ -151,60 +161,91 @@ func pacejka(delta: float) -> void:
 		
 		if suspension.is_colliding():
 			
-			var surface_wheel_forward = steering_pivot.global_basis.x.normalized().cross(suspension.get_collision_normal()).normalized()
-			var surface_wheel_right = suspension.get_collision_normal().cross(surface_wheel_forward)
+			var wheel_velocity := get_point_velocity(suspension.global_position)
+			var longitudinal_wheel_speed := steering_pivot.global_basis.z.normalized().dot(wheel_velocity)
 			
-			var wheel_velocity = get_point_velocity(suspension.global_position)
+			var surface_wheel_forward := steering_pivot.global_basis.x.normalized().cross(suspension.get_collision_normal()).normalized()
+			var surface_wheel_right := suspension.get_collision_normal().cross(surface_wheel_forward)
 			
 			#Longitudinal force
-			var longitudinal_wheel_speed = steering_pivot.global_basis.z.normalized().dot(wheel_velocity)
+			var max_tire_force: float = suspension_forces[i]
+			var suspension_force: float = suspension_forces[i] * wheel_weight
 			
-			var max_tire_force = suspension_forces[i]
-			
-			var wheel_torque = ((wheel_angular_speeds[i] - (longitudinal_wheel_speed / wheel_radius)) * wheel_inertia) / delta
+			var wheel_torque: float = ((wheel_angular_speeds[i] - (longitudinal_wheel_speed / wheel_radius)) * wheel_inertia) / delta
 			
 			wheel_torque = clampf(wheel_torque, -max_tire_force, max_tire_force)
 			
-			var wheel_desired_linear_speed = wheel_angular_speeds[i] * wheel_radius
-			var wheel_speed_delta = wheel_desired_linear_speed - longitudinal_wheel_speed
+			var wheel_desired_linear_speed: float = wheel_angular_speeds[i] * wheel_radius
+			var wheel_speed_delta := wheel_desired_linear_speed - longitudinal_wheel_speed
 			
-			var longitudinal_slip_ratio = 0.0 if absf(longitudinal_wheel_speed) == 0.0 else wheel_speed_delta / absf(longitudinal_wheel_speed)
+			var longitudinal_slip_ratio := 0.0 if absf(longitudinal_wheel_speed) == 0.0 else wheel_speed_delta / absf(longitudinal_wheel_speed)
 			
 			#Lateral force
-			var lateral_wheel_speed = steering_pivot.global_basis.x.normalized().dot(wheel_velocity)
+			var lateral_wheel_speed := steering_pivot.global_basis.x.normalized().dot(wheel_velocity)
 			
-			var slipAngle = atan2(absf(lateral_wheel_speed), absf(longitudinal_wheel_speed)) if !is_zero_approx(lateral_wheel_speed) else 0.0
-			var normalized_slip_angle = slipAngle / (PI / 2.0)
+			var slipAngle := atan2(absf(lateral_wheel_speed), absf(longitudinal_wheel_speed)) if !is_zero_approx(lateral_wheel_speed) else 0.0
+			var normalized_slip_angle := slipAngle / (PI / 2.0)
 			
 			#Friction circle
-			var slip_usage = sqrt(longitudinal_slip_ratio * longitudinal_slip_ratio + normalized_slip_angle * normalized_slip_angle)
-			if slip_usage > 1.0:
+			var slip_usage := sqrt(longitudinal_slip_ratio * longitudinal_slip_ratio + normalized_slip_angle * normalized_slip_angle)
+			if slip_usage > 1.0 && use_friction_circle:
 				longitudinal_slip_ratio = longitudinal_slip_ratio / slip_usage
 				normalized_slip_angle = normalized_slip_angle / slip_usage
 			
 			#Longitudinal continues
-			var longitudinal_slip = wheel_grip_graph_longitudinal.sample(absf(longitudinal_slip_ratio)) * signf(longitudinal_slip_ratio)
+			var desired_longitudinal_slip := wheel_grip_graph_longitudinal.sample(absf(longitudinal_slip_ratio)) * signf(longitudinal_slip_ratio)
 			
-			var angular_acceleration = -wheel_torque / wheel_inertia
+			if use_intergration:
+				var longitudinal_coeffiecent := clampf(absf(wheel_speed_delta) / relax_longitudinal * delta, 0.0, 1.0)
+				longitudinal_slip += (desired_longitudinal_slip - longitudinal_slip) * (longitudinal_coeffiecent)
+			else:
+				longitudinal_slip = desired_longitudinal_slip
+			
+			var angular_acceleration := -wheel_torque / wheel_inertia
 			wheel_angular_speeds[i] += angular_acceleration * delta
 			
-			var rolling_resistance_coeffiecent = 0.0005
-			var torque_resistance = wheel_angular_speeds[i] * (suspension_forces[i]) * rolling_resistance_coeffiecent * -1.0
+			var rolling_resistance_coeffiecent := 0.0005
+			var torque_resistance: float = wheel_angular_speeds[i] * (suspension_force) * rolling_resistance_coeffiecent * -1.0
 			angular_acceleration = (throttle + torque_resistance) / wheel_inertia
 			wheel_angular_speeds[i] += angular_acceleration * delta
 			
 			angular_acceleration = brake / wheel_inertia
 			wheel_angular_speeds[i] += minf(absf(wheel_angular_speeds[i]), absf(angular_acceleration) * delta) * -signf(wheel_angular_speeds[i])
 			
-			var longitudinal_force = surface_wheel_forward * longitudinal_slip * max_tire_force
+			var longitudinal_force := surface_wheel_forward * longitudinal_slip * max_tire_force
 			
 			#Lateral continues
-			var lateral_slip = wheel_grip_graph_lateral.sample(normalized_slip_angle) * -signf(lateral_wheel_speed)
+			var desired_lateral_slip := wheel_grip_graph_lateral.sample(normalized_slip_angle) * -signf(lateral_wheel_speed)
 			
-			var lateral_force = surface_wheel_right * lateral_slip * max_tire_force
+			if use_intergration:
+				var lateral_coeffiecent := clampf(absf(wheel_speed_delta) / relax_lateral * delta, 0.0, 1.0)
+				lateral_slip += (desired_lateral_slip - lateral_slip) * (lateral_coeffiecent)
+			else:
+				lateral_slip = desired_lateral_slip
 			
+			var lateral_force := surface_wheel_right * lateral_slip * max_tire_force
+			
+			wheel_debug[i].modulate = Color.RED if slip_usage > 1.0 else Color.WHITE
 			wheel_debug[i].text = "Slip lat: %.3f\n" % normalized_slip_angle
-			wheel_debug[i].text += "Slip long: %.3f" % longitudinal_slip_ratio
+			wheel_debug[i].text += "Slip long: %.3f\n" % longitudinal_slip_ratio
+			wheel_debug[i].text += "Weight: %.3f" % suspension_force
 			
 			apply_force(longitudinal_force + lateral_force, suspension.get_collision_point() - global_position)
+		else:
+			
+			#var angular_acceleration := throttle * wheel_inertia
+			#wheel_angular_speeds[i] += angular_acceleration * delta
+			
+			#angular_acceleration = brake / wheel_inertia
+			#wheel_angular_speeds[i] += minf(absf(wheel_angular_speeds[i]), absf(angular_acceleration) * delta) * -signf(wheel_angular_speeds[i])
+			
+			var max_wheel_speed = 40.0
+			if !is_zero_approx(throttle) || Input.is_action_pressed("brake"):
+				wheel_angular_speeds[i] = move_toward(wheel_angular_speeds[i], throttle * max_wheel_speed, delta * 40.0)
+			else:
+				wheel_angular_speeds[i] = move_toward(wheel_angular_speeds[i], 0.0, delta * 2.0)
+			
+			var moment_of_inertia = wheel_weight * wheel_radius
+			var gyroscopic_procession = wheel_angular_speeds[i] * moment_of_inertia
+			apply_torque_impulse(-steering_pivot.global_basis.x * gyroscopic_procession * delta);
 		i = i + 1
