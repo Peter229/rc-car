@@ -15,9 +15,15 @@ extends RigidBody3D
 @onready var suspension_left_forward: RayCast3D = $SuspensionLeftForward
 @onready var suspension_left_back: RayCast3D = $SuspensionLeftBack
 
+@onready var label_right_forward: Label3D = $LabelRightForward
+@onready var label_left_forward: Label3D = $LabelLeftForward
+@onready var label_right_back: Label3D = $LabelRightBack
+@onready var label_left_back: Label3D = $LabelLeftBack
+
 @onready var suspension_springs := [suspension_right_forward, suspension_left_forward, suspension_right_back, suspension_left_back]
 @onready var wheels := [wheel_right_forward, wheel_left_forward, wheel_right_back, wheel_left_back]
 @onready var steering_pivots := [steering_right_wheel, steering_left_wheel, steering_right_back_wheel, steering_left_back_wheel]
+@onready var wheel_debug := [label_right_forward, label_left_forward, label_right_back, label_left_back]
 
 @export var wheel_grip_graph_lateral: Curve;
 @export var wheel_grip_graph_longitudinal: Curve;
@@ -196,6 +202,9 @@ func pacejka(delta: float) -> void:
 			var lateral_slip = wheel_grip_graph_lateral.sample(normalized_slip_angle) * -signf(lateral_wheel_speed)
 			
 			var lateral_force = surface_wheel_right * lateral_slip * max_tire_force
+			
+			wheel_debug[i].text = "Slip lat: %.3f\n" % normalized_slip_angle
+			wheel_debug[i].text += "Slip long: %.3f" % longitudinal_slip_ratio
 			
 			apply_force(longitudinal_force + lateral_force, suspension.get_collision_point() - global_position)
 		i = i + 1
