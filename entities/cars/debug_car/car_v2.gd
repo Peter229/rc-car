@@ -31,6 +31,8 @@ extends RigidBody3D
 @export var use_friction_circle: bool = true
 @export var use_intergration: bool = false
 
+var max_steering_angle := 0.5
+
 var wheel_angular_speeds := [0.0, 0.0, 0.0, 0.0]
 
 var suspension_forces := [0.0, 0.0, 0.0, 0.0]
@@ -52,8 +54,14 @@ var ray_force_damping := 10.0
 var longitudinal_slip := 0.0
 var lateral_slip := 0.0
 
-var relax_longitudinal = 0.0007
-var relax_lateral = 0.00015
+var relax_longitudinal := 0.0007
+var relax_lateral := 0.00015
+
+@export var is_ai := false
+@export var target: Node3D
+var ai_throttle := 0.0
+var ai_brake := 0.0
+var ai_turn := 0.0
 
 func _physics_process(delta: float) -> void:
 	
@@ -67,6 +75,8 @@ func _physics_process(delta: float) -> void:
 		var rotation_axis = goal_rotation.get_axis().normalized()
 		var rotation_angle = goal_rotation.get_angle()
 		apply_torque((rotation_axis * (rotation_angle * upright_spring_strength)) - (angular_velocity * upright_spring_damper))
+	
+	ai_compute(delta)
 	
 	wheel_steer(delta)
 	
@@ -119,11 +129,15 @@ func suspension_update(delta: float) -> void:
 		weight_per_wheel = 0.0
 
 func wheel_steer(delta: float) -> void:
-	var input_turn := Input.get_axis("turn_left", "turn_right") * 0.5
+	var input_turn := Input.get_axis("turn_left", "turn_right") * max_steering_angle
 	if raw_wheel_steering:
 		wheel_turning_angle = -input_turn
 	else:
 		wheel_turning_angle = move_toward(wheel_turning_angle, -input_turn, 5 * delta)
+	
+	if is_ai && target:
+		wheel_turning_angle = ai_turn
+	
 	steering_right_wheel.rotation.y = wheel_turning_angle
 	steering_left_wheel.rotation.y = wheel_turning_angle
 
@@ -153,6 +167,9 @@ func pacejka(delta: float) -> void:
 		throttle = throttle * -1.0
 	
 	var brake := Input.get_action_strength("brake")
+	
+	if is_ai && target:
+		throttle = ai_throttle
 	
 	var i = 0
 	for steering_pivot: Node3D in steering_pivots:
@@ -223,12 +240,24 @@ func pacejka(delta: float) -> void:
 			else:
 				lateral_slip = desired_lateral_slip
 			
+			#var lower_value := max_tire_force * lateral_wheel_speed * lateral_wheel_speed
+			#var upper_value := max_tire_force * lateral_wheel_speed * lateral_wheel_speed * -1.0
+			#if lower_value > upper_value:
+			#	var temp := upper_value
+			#	upper_value = lower_value
+			#	lower_value = temp
+			
+			#var lateral_force_local := lateral_slip * max_tire_force
+			
+			#lateral_force_local = clampf(lateral_force_local, lower_value, upper_value)
+			
 			var lateral_force := surface_wheel_right * lateral_slip * max_tire_force
 			
 			wheel_debug[i].modulate = Color.RED if slip_usage > 1.0 else Color.WHITE
 			wheel_debug[i].text = "Slip lat: %.3f\n" % normalized_slip_angle
 			wheel_debug[i].text += "Slip long: %.3f\n" % longitudinal_slip_ratio
-			wheel_debug[i].text += "Weight: %.3f" % suspension_force
+			wheel_debug[i].text += "Weight: %.3f\n" % suspension_force
+			wheel_debug[i].text += "Speed: %.3f" % wheel_angular_speeds[i]
 			
 			apply_force(longitudinal_force + lateral_force, suspension.get_collision_point() - global_position)
 		else:
@@ -249,3 +278,23 @@ func pacejka(delta: float) -> void:
 			var gyroscopic_procession = wheel_angular_speeds[i] * moment_of_inertia
 			apply_torque_impulse(-steering_pivot.global_basis.x * gyroscopic_procession * delta);
 		i = i + 1
+
+func ai_compute(_delta: float) -> void:
+	if !is_ai:
+		return
+	
+	if !target:
+		return
+	
+	var difference_vector = target.global_position - global_position
+	
+	var max_ai_speed = 20.0
+	
+	if linear_velocity.length() > max_ai_speed:
+		ai_throttle = 0.0
+	else:
+		ai_throttle = -1.0
+	
+	var direction = difference_vector.normalized()
+	
+	ai_turn = clampf(global_basis.z.signed_angle_to(-direction, Vector3.UP), -max_steering_angle, max_steering_angle)

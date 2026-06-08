@@ -272,7 +272,6 @@ center_of_mass = Vector3(0, -0.5, 0)
 script = ExtResource("1_bjrs4")
 wheel_grip_graph_lateral = SubResource("Curve_bjrs4")
 wheel_grip_graph_longitudinal = SubResource("Curve_117me")
-use_intergration = true
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=937982156]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.059, -0.083)
@@ -411,7 +410,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6.281)
 
 [node name="Camera3D" type="Camera3D" parent="CameraOrbit/CameraPosition" unique_id=2132348642]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9295042, 0)
-current = true
 fov = 90.0
 
 [node name="Control" type="Control" parent="." unique_id=10425478]

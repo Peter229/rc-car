@@ -3,6 +3,7 @@
 [ext_resource type="Material" uid="uid://b8ahig50ft788" path="res://materials/debug/debug_material.tres" id="1_46lwt"]
 [ext_resource type="PackedScene" uid="uid://pcwy2gi84vh5" path="res://debug/debug_camera.tscn" id="2_x25rp"]
 [ext_resource type="PackedScene" uid="uid://bjsvvuonds2gr" path="res://entities/cars/debug_car/debug_car.tscn" id="3_gmgay"]
+[ext_resource type="Script" uid="uid://dyxbspur2x6ac" path="res://debug/path_follow_3d.gd" id="4_w7r7j"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_o7f2i"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -30,6 +31,20 @@ points = PackedVector3Array(11.1825, -2.37, 12.4125, 0, 2.37, 12.4125, -11.1825,
 material = ExtResource("1_46lwt")
 size = Vector3(22.365, 4.74, 24.825)
 
+[sub_resource type="Curve3D" id="Curve3D_gmgay"]
+closed = true
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -0.7598152, 0, -35.963737, 0, 0, 0, 0, 0, 0, 17.746758, 0, -47.10748, 0, 0, 0, 0, 0, 0, 45.506622, 0, -46.510494, 0, 0, 0, 0, 0, 0, 63.31671, 0, -25.715471, 0, 0, 0, 0, 0, 0, 63.8142, 0, 5.3278136, 0, 0, 0, 0, 0, 0, 43.37176, 0, 27.76821, 0, 0, 0, 0, 0, 0, 0.3156705, 0, 29.625078, 0, 0, 0, 0, 0, 0, -20.341969, 0, -8.556733),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gmgay"]
+albedo_color = Color(1, 0, 1, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_w7r7j"]
+material = SubResource("StandardMaterial3D_gmgay")
+
 [node name="TestLevel" type="Node3D" unique_id=1316168817]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1005533094]
@@ -51,9 +66,13 @@ mesh = SubResource("BoxMesh_fyu5l")
 
 [node name="DebugCamera" parent="." unique_id=1142701539 instance=ExtResource("2_x25rp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2314918, 1.691175)
+current = true
+fov = 90.0
 
-[node name="DebugCar" parent="." unique_id=1613624145 instance=ExtResource("3_gmgay")]
+[node name="DebugCar" parent="." unique_id=1613624145 node_paths=PackedStringArray("target") instance=ExtResource("3_gmgay")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.072257996, 1.5458984, -4.3385468)
+is_ai = true
+target = NodePath("../Path3D/PathFollow3D")
 
 [node name="StaticBody3D2" type="StaticBody3D" parent="." unique_id=1837622235]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.630226, 0, 0)
@@ -64,3 +83,16 @@ shape = SubResource("ConvexPolygonShape3D_gmgay")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="StaticBody3D2/CollisionShape3D" unique_id=1896579500]
 mesh = SubResource("PrismMesh_gmgay")
+
+[node name="Path3D" type="Path3D" parent="." unique_id=1924511374]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.459, 0)
+curve = SubResource("Curve3D_gmgay")
+
+[node name="PathFollow3D" type="PathFollow3D" parent="Path3D" unique_id=1624764474 node_paths=PackedStringArray("run_node")]
+transform = Transform3D(0.515849, 0, -0.85667807, 0, 1, 0, 0.85667807, 0, 0.515849, -0.7598152, 0, -35.963737)
+script = ExtResource("4_w7r7j")
+run_node = NodePath("../../DebugCar")
+chase_point_offset = 20.0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Path3D/PathFollow3D" unique_id=711607568]
+mesh = SubResource("SphereMesh_w7r7j")
