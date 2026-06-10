@@ -70,6 +70,8 @@ fov = 90.0
 
 [node name="DebugCar" parent="." unique_id=1613624145 node_paths=PackedStringArray("target") instance=ExtResource("3_gmgay")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.072257996, 1.5458984, -4.3385468)
+use_friction_circle = true
+is_ai = false
 target = NodePath("../Path3D/PathFollow3D")
 
 [node name="StaticBody3D2" type="StaticBody3D" parent="." unique_id=1837622235]

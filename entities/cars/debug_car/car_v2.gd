@@ -29,7 +29,6 @@ extends RigidBody3D
 @export var wheel_grip_graph_longitudinal: Curve;
 
 @export var use_friction_circle: bool = true
-@export var use_intergration: bool = false
 
 var max_steering_angle := 0.5
 
@@ -50,12 +49,6 @@ var raw_wheel_steering := true
 
 var ray_force_strength := 60.0
 var ray_force_damping := 10.0
-
-var longitudinal_slip := 0.0
-var lateral_slip := 0.0
-
-var relax_longitudinal := 0.0007
-var relax_lateral := 0.00015
 
 @export var is_ai := false
 @export var target: Node3D
@@ -115,7 +108,7 @@ func suspension_update(delta: float) -> void:
 			
 			var force: float =  (spring_distance * ray_force_strength) - (relative_velocity * ray_force_damping)
 			
-			suspension_forces[i] = force
+			suspension_forces[i] = absf(force)
 			
 			apply_impulse(suspension.global_basis.y.normalized() * force * delta, ray_position - global_position)
 		else:
@@ -185,8 +178,8 @@ func pacejka(delta: float) -> void:
 			var surface_wheel_right := suspension.get_collision_normal().cross(surface_wheel_forward)
 			
 			#Longitudinal force
-			var max_tire_force: float = absf(suspension_forces[i])
-			var suspension_force: float = absf(suspension_forces[i]) * wheel_weight
+			var max_tire_force: float = suspension_forces[i]
+			var suspension_force: float = suspension_forces[i] * wheel_weight
 			
 			var wheel_torque: float = ((wheel_angular_speeds[i] - (longitudinal_wheel_speed / wheel_radius)) * wheel_inertia) / delta
 			
@@ -210,13 +203,7 @@ func pacejka(delta: float) -> void:
 				normalized_slip_angle = normalized_slip_angle / slip_usage
 			
 			#Longitudinal continues
-			var desired_longitudinal_slip := wheel_grip_graph_longitudinal.sample(absf(longitudinal_slip_ratio)) * signf(longitudinal_slip_ratio)
-
-			if use_intergration:
-				var longitudinal_coeffiecent := clampf(absf(wheel_speed_delta) / relax_longitudinal * delta, 0.0, 1.0)
-				longitudinal_slip += (desired_longitudinal_slip - longitudinal_slip) * (longitudinal_coeffiecent)
-			else:
-				longitudinal_slip = desired_longitudinal_slip
+			var longitudinal_slip := wheel_grip_graph_longitudinal.sample(absf(longitudinal_slip_ratio)) * signf(longitudinal_slip_ratio)
 
 			var angular_acceleration := -wheel_torque / wheel_inertia
 			wheel_angular_speeds[i] += angular_acceleration * delta
@@ -233,13 +220,7 @@ func pacejka(delta: float) -> void:
 			var longitudinal_force := surface_wheel_forward * longitudinal_slip * max_tire_force
 			
 			#Lateral continues
-			var desired_lateral_slip := wheel_grip_graph_lateral.sample(normalized_slip_angle) * -signf(lateral_wheel_speed)
-			
-			if use_intergration:
-				var lateral_coeffiecent := clampf(absf(wheel_speed_delta) / relax_lateral * delta, 0.0, 1.0)
-				lateral_slip += (desired_lateral_slip - lateral_slip) * (lateral_coeffiecent)
-			else:
-				lateral_slip = desired_lateral_slip
+			var lateral_slip := wheel_grip_graph_lateral.sample(normalized_slip_angle) * -signf(lateral_wheel_speed)
 			
 			var max_value := max_tire_force * lateral_wheel_speed * lateral_wheel_speed
 			

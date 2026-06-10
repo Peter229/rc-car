@@ -15,7 +15,7 @@ _data = [Vector2(0, 0), 0.0, 9.392268, 0, 0, Vector2(0.2519685, 1), 0.0, 0.0, 0,
 point_count = 3
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_lb4ju"]
-size = Vector3(1.8874512, 1.0439453, 3.9042358)
+size = Vector3(2.984, 1.0161407, 3.904)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qy5y4"]
 resource_name = "DebugCarMaterial"
@@ -274,7 +274,7 @@ wheel_grip_graph_lateral = SubResource("Curve_bjrs4")
 wheel_grip_graph_longitudinal = SubResource("Curve_117me")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=937982156]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.059, -0.083)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.072929665, -0.083)
 shape = SubResource("BoxShape3D_lb4ju")
 
 [node name="debug_car" type="Node3D" parent="." unique_id=1697497873]
