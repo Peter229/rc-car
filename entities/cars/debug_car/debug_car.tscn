@@ -410,6 +410,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6.281)
 
 [node name="Camera3D" type="Camera3D" parent="CameraOrbit/CameraPosition" unique_id=2132348642]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9295042, 0)
+current = true
 fov = 90.0
 
 [node name="Control" type="Control" parent="." unique_id=10425478]

@@ -185,8 +185,8 @@ func pacejka(delta: float) -> void:
 			var surface_wheel_right := suspension.get_collision_normal().cross(surface_wheel_forward)
 			
 			#Longitudinal force
-			var max_tire_force: float = suspension_forces[i]
-			var suspension_force: float = suspension_forces[i] * wheel_weight
+			var max_tire_force: float = absf(suspension_forces[i])
+			var suspension_force: float = absf(suspension_forces[i]) * wheel_weight
 			
 			var wheel_torque: float = ((wheel_angular_speeds[i] - (longitudinal_wheel_speed / wheel_radius)) * wheel_inertia) / delta
 			
@@ -211,13 +211,13 @@ func pacejka(delta: float) -> void:
 			
 			#Longitudinal continues
 			var desired_longitudinal_slip := wheel_grip_graph_longitudinal.sample(absf(longitudinal_slip_ratio)) * signf(longitudinal_slip_ratio)
-			
+
 			if use_intergration:
 				var longitudinal_coeffiecent := clampf(absf(wheel_speed_delta) / relax_longitudinal * delta, 0.0, 1.0)
 				longitudinal_slip += (desired_longitudinal_slip - longitudinal_slip) * (longitudinal_coeffiecent)
 			else:
 				longitudinal_slip = desired_longitudinal_slip
-			
+
 			var angular_acceleration := -wheel_torque / wheel_inertia
 			wheel_angular_speeds[i] += angular_acceleration * delta
 			
@@ -228,6 +228,7 @@ func pacejka(delta: float) -> void:
 			
 			angular_acceleration = brake / wheel_inertia
 			wheel_angular_speeds[i] += minf(absf(wheel_angular_speeds[i]), absf(angular_acceleration) * delta) * -signf(wheel_angular_speeds[i])
+
 			
 			var longitudinal_force := surface_wheel_forward * longitudinal_slip * max_tire_force
 			
@@ -240,18 +241,13 @@ func pacejka(delta: float) -> void:
 			else:
 				lateral_slip = desired_lateral_slip
 			
-			#var lower_value := max_tire_force * lateral_wheel_speed * lateral_wheel_speed
-			#var upper_value := max_tire_force * lateral_wheel_speed * lateral_wheel_speed * -1.0
-			#if lower_value > upper_value:
-			#	var temp := upper_value
-			#	upper_value = lower_value
-			#	lower_value = temp
+			var max_value := max_tire_force * lateral_wheel_speed * lateral_wheel_speed
 			
-			#var lateral_force_local := lateral_slip * max_tire_force
+			var lateral_force_local := lateral_slip * max_tire_force
 			
-			#lateral_force_local = clampf(lateral_force_local, lower_value, upper_value)
+			lateral_force_local = clampf(lateral_force_local, -absf(max_value), absf(max_value))
 			
-			var lateral_force := surface_wheel_right * lateral_slip * max_tire_force
+			var lateral_force := surface_wheel_right * lateral_force_local #lateral_slip * max_tire_force
 			
 			wheel_debug[i].modulate = Color.RED if slip_usage > 1.0 else Color.WHITE
 			wheel_debug[i].text = "Slip lat: %.3f\n" % normalized_slip_angle
