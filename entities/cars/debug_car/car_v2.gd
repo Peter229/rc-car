@@ -215,7 +215,6 @@ func pacejka(delta: float) -> void:
 			
 			angular_acceleration = brake / wheel_inertia
 			wheel_angular_speeds[i] += minf(absf(wheel_angular_speeds[i]), absf(angular_acceleration) * delta) * -signf(wheel_angular_speeds[i])
-
 			
 			var longitudinal_force := surface_wheel_forward * longitudinal_slip * max_tire_force
 			
@@ -265,13 +264,17 @@ func ai_compute(_delta: float) -> void:
 	
 	var difference_vector = target.global_position - global_position
 	
+	var direction = difference_vector.normalized()
+	
+	ai_turn = clampf(global_basis.z.signed_angle_to(-direction, Vector3.UP), -max_steering_angle, max_steering_angle)
+	
 	var max_ai_speed = 20.0
+	var ai_sharp_turn_speed = 10.0
+	
+	if absf(ai_turn) >= max_steering_angle - deg_to_rad(10.0):
+		max_ai_speed = ai_sharp_turn_speed
 	
 	if linear_velocity.length() > max_ai_speed:
 		ai_throttle = 0.0
 	else:
 		ai_throttle = -1.0
-	
-	var direction = difference_vector.normalized()
-	
-	ai_turn = clampf(global_basis.z.signed_angle_to(-direction, Vector3.UP), -max_steering_angle, max_steering_angle)
